@@ -1,0 +1,10 @@
+{
+  "name": "antigravity-world-clock",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Live world clock defaulting to Seattle time with persistent timezone selection and GitHub Actions CI/CD",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/clock.test.mjs"
+  }
+}

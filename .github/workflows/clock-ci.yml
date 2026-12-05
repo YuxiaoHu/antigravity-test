@@ -1,0 +1,58 @@
+name: World Clock CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-package:
+    name: Test Clock Logic & Package Webpage
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run automated clock & persistence tests
+        run: npm test
+
+      - name: Assemble static web bundle
+        run: |
+          mkdir -p dist
+          cp index.html index.css clock.js dist/
+          ls -lh dist/
+
+      - name: Write GitHub Actions Job Summary
+        run: |
+          {
+            echo "## World Timepiece — CI Verification"
+            echo ""
+            echo "- **Default Timezone:** \`America/Los_Angeles\` (Seattle)"
+            echo "- **Persistence Key:** \`world_clock_selected_timezone\` (\`localStorage\`)"
+            echo "- **Unit & DOM Layout Tests:** Passed"
+            echo ""
+            echo "### Packaged Web Assets (\`dist/\`)"
+            echo "| File | Size (bytes) |"
+            echo "| :--- | ---: |"
+            for f in dist/*; do
+              echo "| \`$(basename "$f")\` | $(wc -c < "$f" | tr -d ' ') |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload packaged webpage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: world-clock-webpage
+          path: dist/
+          retention-days: 14
