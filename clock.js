@@ -1,11 +1,14 @@
 /**
- * World Timepiece — Core Clock & Timezone Persistence Module
- * Defaults to Seattle time (America/Los_Angeles) and remembers user selection in localStorage.
+ * World Timepiece — Core Clock, Timezone & Quartz Tick Sound Persistence Module
+ * Defaults to Seattle time (America/Los_Angeles) and remembers timezone + sound state in localStorage.
  */
 
 export const DEFAULT_TIMEZONE = "America/Los_Angeles";
 export const STORAGE_KEY = "world_clock_selected_timezone";
 export const HOUR_FORMAT_STORAGE_KEY = "world_clock_use_24h";
+
+export const DEFAULT_SOUND_ENABLED = false;
+export const SOUND_STORAGE_KEY = "world_clock_sound_enabled";
 
 export const TIMEZONE_OPTIONS = [
   { value: "America/Los_Angeles", label: "Seattle · Pacific Time (US & Canada)" },
@@ -85,6 +88,133 @@ export function persistTimezone(storage, timeZone) {
   } catch {
     return false;
   }
+}
+
+/**
+ * Resolves saved sound on/off state from storage.
+ * @param {Pick<Storage, "getItem"> | null | undefined} storage
+ * @returns {{ soundEnabled: boolean, fromStorage: boolean }}
+ */
+export function resolveInitialSoundState(storage) {
+  try {
+    const saved = storage?.getItem(SOUND_STORAGE_KEY);
+    if (saved === "true") {
+      return { soundEnabled: true, fromStorage: true };
+    }
+    if (saved === "false") {
+      return { soundEnabled: false, fromStorage: true };
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return { soundEnabled: DEFAULT_SOUND_ENABLED, fromStorage: false };
+}
+
+/**
+ * Persists sound on/off preference to storage.
+ * @param {Pick<Storage, "setItem"> | null | undefined} storage
+ * @param {boolean} enabled
+ * @returns {boolean}
+ */
+export function persistSoundState(storage, enabled) {
+  try {
+    storage?.setItem(SOUND_STORAGE_KEY, String(Boolean(enabled)));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Creates a Web Audio synthesizer for Preset #2: Crisp Quartz Watch Click.
+ * Handles browser autoplay suspension and unlocks automatically on first user interaction if needed.
+ * @param {Window & typeof globalThis | undefined} [win=globalThis.window]
+ * @param {() => void} [onStateChange]
+ */
+export function createQuartzAudioEngine(win = globalThis.window, onStateChange = () => {}) {
+  let audioCtx = null;
+  let noiseBuffer = null;
+
+  function ensureContext() {
+    if (!win) return null;
+    const AudioCtx = win.AudioContext || win.webkitAudioContext;
+    if (!AudioCtx) return null;
+
+    if (!audioCtx) {
+      audioCtx = new AudioCtx();
+      const sampleRate = audioCtx.sampleRate;
+      const length = Math.floor(sampleRate * 0.08);
+      noiseBuffer = audioCtx.createBuffer(1, length, sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < length; i += 1) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sampleRate * 0.012));
+      }
+      audioCtx.addEventListener?.("statechange", onStateChange);
+    }
+
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().then(onStateChange).catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playTick(gainLevel = 0.65) {
+    const ctx = ensureContext();
+    if (!ctx || !noiseBuffer || ctx.state !== "running") {
+      return false;
+    }
+
+    const now = ctx.currentTime;
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(gainLevel, now);
+    master.connect(ctx.destination);
+
+    // High-precision quartz stepper transient (bandpass 3400 Hz, Q=6)
+    const noise = ctx.createBufferSource();
+    noise.buffer = noiseBuffer;
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(3400, now);
+    bp.Q.setValueAtTime(6.0, now);
+
+    const clickGain = ctx.createGain();
+    clickGain.gain.setValueAtTime(0.8, now);
+    clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.01);
+
+    noise.connect(bp);
+    bp.connect(clickGain);
+    clickGain.connect(master);
+    noise.start(now);
+    noise.stop(now + 0.015);
+
+    // Crisp micro-snap body (1100 Hz -> 320 Hz in 8ms)
+    const snapOsc = ctx.createOscillator();
+    snapOsc.type = "sine";
+    snapOsc.frequency.setValueAtTime(1100, now);
+    snapOsc.frequency.exponentialRampToValueAtTime(320, now + 0.008);
+
+    const snapGain = ctx.createGain();
+    snapGain.gain.setValueAtTime(0.18, now);
+    snapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.009);
+
+    snapOsc.connect(snapGain);
+    snapGain.connect(master);
+    snapOsc.start(now);
+    snapOsc.stop(now + 0.012);
+
+    return true;
+  }
+
+  function isSuspended() {
+    return Boolean(audioCtx && audioCtx.state === "suspended");
+  }
+
+  return {
+    ensureContext,
+    playTick,
+    isSuspended,
+  };
 }
 
 /**
@@ -226,6 +356,11 @@ export function initClockApp(doc = globalThis.document, storage = globalThis.loc
   const statusEl = doc.getElementById("persistence-status");
   const resetBtn = doc.getElementById("reset-timezone-btn");
   const formatBtn = doc.getElementById("format-toggle-btn");
+  const soundRowEl = doc.getElementById("sound-control-row");
+  const soundToggleBtn = doc.getElementById("sound-toggle-btn");
+  const soundStatusEl = doc.getElementById("sound-status");
+  const iconSoundOn = doc.getElementById("icon-sound-on");
+  const iconSoundOff = doc.getElementById("icon-sound-off");
   const hourHand = doc.getElementById("hand-hour");
   const minuteHand = doc.getElementById("hand-minute");
   const secondHand = doc.getElementById("hand-second");
@@ -233,14 +368,40 @@ export function initClockApp(doc = globalThis.document, storage = globalThis.loc
 
   buildDialTicks(doc, ticksGroup);
 
-  const initial = resolveInitialTimezone(storage);
-  let activeTimezone = initial.timeZone;
+  const initialTz = resolveInitialTimezone(storage);
+  let activeTimezone = initialTz.timeZone;
+
+  const initialSound = resolveInitialSoundState(storage);
+  let soundEnabled = initialSound.soundEnabled;
 
   let use24Hour = false;
   try {
     use24Hour = storage?.getItem(HOUR_FORMAT_STORAGE_KEY) === "true";
   } catch {
     use24Hour = false;
+  }
+
+  const win = doc.defaultView || globalThis.window;
+  const audioEngine = createQuartzAudioEngine(win, () => {
+    updateSoundUI();
+  });
+
+  // If user previously left sound ON, try to initialize/resume audio immediately,
+  // and also unlock seamlessly on first gesture if browser autoplay policy suspended it.
+  if (soundEnabled) {
+    audioEngine.ensureContext();
+  }
+
+  function unlockAudioOnGesture() {
+    if (soundEnabled && audioEngine.isSuspended()) {
+      audioEngine.ensureContext();
+    }
+  }
+
+  if (win) {
+    win.addEventListener("pointerdown", unlockAudioOnGesture, { passive: true });
+    win.addEventListener("keydown", unlockAudioOnGesture, { passive: true });
+    win.addEventListener("touchstart", unlockAudioOnGesture, { passive: true });
   }
 
   // Populate timezone <select> options, ensuring saved custom timezone is present if valid
@@ -281,7 +442,33 @@ export function initClockApp(doc = globalThis.document, storage = globalThis.loc
     }
   }
 
-  function renderNow() {
+  function updateSoundUI() {
+    if (soundToggleBtn) {
+      soundToggleBtn.setAttribute("aria-checked", String(soundEnabled));
+    }
+    if (soundRowEl) {
+      soundRowEl.setAttribute("data-sound-on", String(soundEnabled));
+    }
+    if (iconSoundOn) {
+      iconSoundOn.hidden = !soundEnabled;
+    }
+    if (iconSoundOff) {
+      iconSoundOff.hidden = soundEnabled;
+    }
+    if (soundStatusEl) {
+      if (!soundEnabled) {
+        soundStatusEl.textContent = "Muted · state remembered";
+      } else if (audioEngine.isSuspended()) {
+        soundStatusEl.textContent = "On · click anywhere to resume audio";
+      } else {
+        soundStatusEl.textContent = "On · crisp quartz tick every second";
+      }
+    }
+  }
+
+  let lastTickedSecond = null;
+
+  function renderNow(fromSecondTick = false) {
     const snap = getClockSnapshot(new Date(), activeTimezone, use24Hour);
 
     if (timeEl) {
@@ -310,6 +497,15 @@ export function initClockApp(doc = globalThis.document, storage = globalThis.loc
     if (secondHand) {
       secondHand.setAttribute("transform", `rotate(${snap.secondAngle} 100 100)`);
     }
+
+    if (fromSecondTick && snap.seconds !== lastTickedSecond) {
+      lastTickedSecond = snap.seconds;
+      if (soundEnabled) {
+        audioEngine.playTick();
+      }
+    } else if (lastTickedSecond === null) {
+      lastTickedSecond = snap.seconds;
+    }
   }
 
   if (selectEl) {
@@ -319,7 +515,7 @@ export function initClockApp(doc = globalThis.document, storage = globalThis.loc
         activeTimezone = chosen;
         persistTimezone(storage, chosen);
         updateStatusText(false);
-        renderNow();
+        renderNow(false);
       }
     });
   }
@@ -332,7 +528,7 @@ export function initClockApp(doc = globalThis.document, storage = globalThis.loc
         selectEl.value = DEFAULT_TIMEZONE;
       }
       updateStatusText(false);
-      renderNow();
+      renderNow(false);
     });
   }
 
@@ -345,19 +541,32 @@ export function initClockApp(doc = globalThis.document, storage = globalThis.loc
         // Ignore storage write errors
       }
       updateStatusText(false);
-      renderNow();
+      renderNow(false);
     });
   }
 
-  updateStatusText(initial.fromStorage);
-  renderNow();
+  if (soundToggleBtn) {
+    soundToggleBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      persistSoundState(storage, soundEnabled);
+      if (soundEnabled) {
+        audioEngine.ensureContext();
+        audioEngine.playTick();
+      }
+      updateSoundUI();
+    });
+  }
+
+  updateStatusText(initialTz.fromStorage);
+  updateSoundUI();
+  renderNow(false);
 
   // Align ticks cleanly with the system second boundary so the clock never drifts
   let timerId = null;
   function scheduleNextTick() {
     const delay = 1000 - (Date.now() % 1000) + 4;
     timerId = setTimeout(() => {
-      renderNow();
+      renderNow(true);
       scheduleNextTick();
     }, delay);
   }
@@ -365,6 +574,7 @@ export function initClockApp(doc = globalThis.document, storage = globalThis.loc
 
   return {
     getActiveTimezone: () => activeTimezone,
+    isSoundEnabled: () => soundEnabled,
     stop: () => {
       if (timerId !== null) clearTimeout(timerId);
     },

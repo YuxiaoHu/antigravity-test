@@ -7,6 +7,7 @@ A live web clock tool with persistent timezone preferences, paired with automate
 - **Live Running Clock:** Synchronized analog SVG timepiece + tabular-numeral digital clock (`12H` / `24H`) aligned to the exact second boundary.
 - **Timezone Selector Below the Clock:** Switch instantaneously across 25 major world timezones (Americas, UTC/Europe/Africa, Asia/Middle East, Oceania).
 - **Seattle Default + Persistent Memory:** Defaults to **Seattle (`America/Los_Angeles`)** on first visit and remembers your chosen timezone in `localStorage` (`world_clock_selected_timezone`) so reopening the page later restores your last selected timezone automatically.
+- **Crisp Quartz Tick Sound + Persistent Switch:** Synthesizes a clean quartz watch click via Web Audio on every second-hand tick, controlled by an on-page toggle switch whose on/muted state is persisted in `localStorage` (`world_clock_sound_enabled`).
 
 ## Project Structure
 
