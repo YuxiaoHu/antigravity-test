@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seattle &amp; World Clock — Live Timezone Timepiece</title>
+  <meta
+    name="description"
+    content="Live analog and digital world clock defaulting to Seattle time (America/Los_Angeles) with persistent timezone selection."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./index.css" />
+</head>
+<body>
+  <main class="instrument-shell" aria-label="World Clock">
+    <header class="instrument-header">
+      <h1 class="instrument-title">World Timepiece</h1>
+      <span class="live-status" aria-live="off">
+        <span class="live-dot" aria-hidden="true"></span>
+        Live
+      </span>
+    </header>
+
+    <!-- Running Clock Display -->
+    <section class="clock-stage" aria-label="Current Time">
+      <div class="analog-frame" id="clock-face" aria-hidden="true">
+        <svg class="analog-svg" viewBox="0 0 200 200">
+          <g id="dial-ticks"></g>
+          <line id="hand-hour" class="hand-hour" x1="100" y1="106" x2="100" y2="52" />
+          <line id="hand-minute" class="hand-minute" x1="100" y1="110" x2="100" y2="30" />
+          <line id="hand-second" class="hand-second" x1="100" y1="118" x2="100" y2="24" />
+          <circle class="dial-cap-outer" cx="100" cy="100" r="5" />
+          <circle class="dial-cap-inner" cx="100" cy="100" r="2.2" />
+        </svg>
+      </div>
+
+      <div class="digital-readout">
+        <div id="city-heading" class="city-heading">Seattle · PST</div>
+        <div class="digital-time-row">
+          <time id="digital-time" class="digital-time" datetime="">12:00:00</time>
+          <span id="digital-period" class="digital-period">AM</span>
+        </div>
+        <div class="digital-meta">
+          <span id="clock-date">Saturday, Dec 5, 2026</span>
+          <span id="clock-zone-badge" class="zone-offset-tag">UTC-8</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Timezone Selector Below the Clock -->
+    <section class="controls-panel" aria-label="Timezone Selection">
+      <div class="control-header">
+        <label for="timezone-select" class="control-label">Select Timezone</label>
+        <button
+          type="button"
+          id="format-toggle-btn"
+          class="format-toggle-btn"
+          aria-pressed="false"
+          title="Switch between 12-hour and 24-hour display"
+        >
+          12H
+        </button>
+      </div>
+
+      <div class="select-wrapper">
+        <select id="timezone-select" class="timezone-select">
+          <option value="America/Los_Angeles">Seattle · Pacific Time (US &amp; Canada)</option>
+        </select>
+        <span class="select-chevron" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+            <path
+              d="M5.5 7.75L10 12.25L14.5 7.75"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </span>
+      </div>
+
+      <div class="persistence-footer">
+        <span id="persistence-status">Default timezone · Seattle (America/Los_Angeles)</span>
+        <button type="button" id="reset-timezone-btn" class="reset-btn" hidden>
+          Reset to Seattle
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./clock.js"></script>
+</body>
+</html>

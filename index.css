@@ -1,0 +1,435 @@
+/* ==========================================================================
+   Seattle & World Timepiece — Design System (Vanilla CSS)
+   Inspired by classic Braun / Swiss horological instruments
+   ========================================================================== */
+
+:root {
+  /* Curated Warm Stone & Charcoal Palette (HSL) */
+  --bg-canvas: hsl(40, 22%, 95%);
+  --bg-canvas-subtle: hsl(38, 18%, 91%);
+  --bg-surface: hsl(42, 30%, 98%);
+  --bg-dial: hsl(40, 25%, 97%);
+  --bg-control: hsl(40, 20%, 96%);
+  --bg-control-hover: hsl(38, 18%, 93%);
+
+  --ink-primary: hsl(220, 20%, 13%);
+  --ink-secondary: hsl(220, 12%, 38%);
+  --ink-muted: hsl(220, 9%, 54%);
+
+  --hairline: hsl(36, 14%, 84%);
+  --hairline-strong: hsl(36, 14%, 74%);
+
+  /* Horological Vermilion Accent (Second Hand & Live Indicator) */
+  --accent-vermilion: hsl(14, 80%, 50%);
+  --accent-vermilion-soft: hsla(14, 80%, 50%, 0.12);
+  --focus-ring: hsla(215, 70%, 45%, 0.28);
+  --focus-border: hsl(215, 65%, 44%);
+
+  /* Tactile Depth & Shadows */
+  --shadow-instrument:
+    0 1px 2px hsla(220, 20%, 12%, 0.04),
+    0 12px 32px -8px hsla(220, 20%, 12%, 0.08),
+    inset 0 1px 0 hsla(0, 0%, 100%, 0.85);
+  --shadow-dial:
+    inset 0 2px 6px hsla(220, 20%, 12%, 0.06),
+    0 1px 0 hsla(0, 0%, 100%, 0.9);
+
+  /* Typography */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Spacing & Radii */
+  --radius-instrument: 24px;
+  --radius-control: 12px;
+  --transition-fast: 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-canvas: hsl(220, 14%, 10%);
+    --bg-canvas-subtle: hsl(220, 14%, 13%);
+    --bg-surface: hsl(220, 13%, 15%);
+    --bg-dial: hsl(220, 14%, 12%);
+    --bg-control: hsl(220, 13%, 18%);
+    --bg-control-hover: hsl(220, 13%, 21%);
+
+    --ink-primary: hsl(40, 20%, 94%);
+    --ink-secondary: hsl(220, 10%, 70%);
+    --ink-muted: hsl(220, 8%, 54%);
+
+    --hairline: hsl(220, 12%, 23%);
+    --hairline-strong: hsl(220, 12%, 31%);
+
+    --accent-vermilion: hsl(14, 86%, 56%);
+    --accent-vermilion-soft: hsla(14, 86%, 56%, 0.16);
+    --focus-ring: hsla(210, 80%, 60%, 0.3);
+    --focus-border: hsl(210, 75%, 58%);
+
+    --shadow-instrument:
+      0 2px 4px hsla(0, 0%, 0%, 0.3),
+      0 20px 44px -12px hsla(0, 0%, 0%, 0.55),
+      inset 0 1px 0 hsla(0, 0%, 100%, 0.05);
+    --shadow-dial:
+      inset 0 2px 8px hsla(0, 0%, 0%, 0.45),
+      0 1px 0 hsla(0, 0%, 100%, 0.04);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(
+    circle at 50% 0%,
+    var(--bg-surface) 0%,
+    var(--bg-canvas) 68%
+  );
+  color: var(--ink-primary);
+  -webkit-font-smoothing: antialiased;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(1.25rem, 4vw, 3rem) clamp(1rem, 4vw, 2rem);
+}
+
+/* Main Instrument Housing */
+.instrument-shell {
+  width: 100%;
+  max-width: 460px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-instrument);
+  box-shadow: var(--shadow-instrument);
+  padding: clamp(1.5rem, 5vw, 2.5rem);
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+/* Header */
+.instrument-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--hairline);
+  padding-bottom: 1rem;
+}
+
+.instrument-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--ink-primary);
+}
+
+.live-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--accent-vermilion);
+  box-shadow: 0 0 0 3px var(--accent-vermilion-soft);
+  animation: pulse-tick 2s ease-in-out infinite;
+}
+
+@keyframes pulse-tick {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+/* Clock Stage (Analog + Digital Readout) */
+.clock-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.35rem;
+}
+
+.analog-frame {
+  width: clamp(176px, 46vw, 212px);
+  height: clamp(176px, 46vw, 212px);
+  border-radius: 50%;
+  background-color: var(--bg-dial);
+  border: 1px solid var(--hairline-strong);
+  box-shadow: var(--shadow-dial);
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.analog-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.dial-tick-minor {
+  stroke: var(--ink-muted);
+  stroke-width: 1;
+  stroke-linecap: round;
+  opacity: 0.45;
+}
+
+.dial-tick-major {
+  stroke: var(--ink-primary);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.hand-hour {
+  stroke: var(--ink-primary);
+  stroke-width: 4;
+  stroke-linecap: round;
+  transition: transform 120ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.hand-minute {
+  stroke: var(--ink-primary);
+  stroke-width: 2.75;
+  stroke-linecap: round;
+  transition: transform 120ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.hand-second {
+  stroke: var(--accent-vermilion);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.dial-cap-outer {
+  fill: var(--ink-primary);
+}
+
+.dial-cap-inner {
+  fill: var(--accent-vermilion);
+}
+
+/* Digital Readout */
+.digital-readout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+}
+
+.city-heading {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  letter-spacing: 0.01em;
+}
+
+.digital-time-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.digital-time {
+  font-family: var(--font-mono);
+  font-size: clamp(2.25rem, 8.5vw, 3.1rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-primary);
+}
+
+.digital-period {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink-secondary);
+}
+
+.digital-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--ink-secondary);
+}
+
+.zone-offset-tag {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 6px;
+  background-color: var(--bg-control);
+  border: 1px solid var(--hairline);
+  color: var(--ink-secondary);
+}
+
+/* Controls Below Clock */
+.controls-panel {
+  border-top: 1px solid var(--hairline);
+  padding-top: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.control-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.control-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  letter-spacing: 0.01em;
+}
+
+.format-toggle-btn {
+  appearance: none;
+  background: transparent;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.format-toggle-btn:hover {
+  background-color: var(--bg-control-hover);
+  color: var(--ink-primary);
+  border-color: var(--hairline-strong);
+}
+
+.format-toggle-btn:focus-visible {
+  outline: none;
+  border-color: var(--focus-border);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.select-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.timezone-select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--ink-primary);
+  background-color: var(--bg-control);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-control);
+  padding: 0.75rem 2.5rem 0.75rem 0.95rem;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.timezone-select:hover {
+  background-color: var(--bg-control-hover);
+}
+
+.timezone-select:focus-visible {
+  outline: none;
+  border-color: var(--focus-border);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.select-chevron {
+  position: absolute;
+  right: 0.9rem;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--ink-secondary);
+  display: flex;
+  align-items: center;
+}
+
+.persistence-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 1.35rem;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.reset-btn {
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: color var(--transition-fast);
+}
+
+.reset-btn:hover {
+  color: var(--ink-primary);
+}
+
+.reset-btn[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot {
+    animation: none;
+  }
+  .hand-hour,
+  .hand-minute {
+    transition: none;
+  }
+}
