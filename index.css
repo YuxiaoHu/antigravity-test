@@ -424,12 +424,111 @@ body {
   display: none;
 }
 
+/* Sound Toggle Control Row */
+.sound-control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.35rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--hairline);
+}
+
+.sound-info {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.sound-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--ink-secondary);
+  transition: color var(--transition-fast);
+}
+
+.sound-control-row[data-sound-on="true"] .sound-icon {
+  color: var(--accent-vermilion);
+}
+
+.sound-text-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.sound-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  letter-spacing: -0.005em;
+}
+
+.sound-subtitle {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.sound-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: 46px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background-color: var(--bg-control);
+  border: 1px solid var(--hairline-strong);
+  padding: 2px;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.sound-switch:hover {
+  background-color: var(--bg-control-hover);
+}
+
+.sound-switch:focus-visible {
+  outline: none;
+  border-color: var(--focus-border);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.sound-switch[aria-checked="true"] {
+  background-color: var(--accent-vermilion);
+  border-color: var(--accent-vermilion);
+}
+
+.sound-switch-thumb {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-color: hsl(0, 0%, 100%);
+  box-shadow: 0 1px 3px hsla(220, 20%, 10%, 0.28);
+  transform: translateX(0);
+  transition: transform var(--transition-fast);
+}
+
+.sound-switch[aria-checked="true"] .sound-switch-thumb {
+  transform: translateX(20px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .live-dot {
     animation: none;
   }
   .hand-hour,
-  .hand-minute {
+  .hand-minute,
+  .sound-switch-thumb {
     transition: none;
   }
 }
+
